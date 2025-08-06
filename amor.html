@@ -1,0 +1,120 @@
+import http.server
+import socketserver
+import webbrowser
+import os
+import threading
+import time
+
+# HTML com mensagem "Eu te amo" e corações animados
+html_content = """
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Eu te amo</title>
+    <style>
+        body {
+            background-color: #ffebee;
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            padding: 50px;
+            overflow: hidden;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        h1 {
+            font-size: 5em;
+            color: #e91e63;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+            z-index: 2;
+            position: relative;
+        }
+        .heart {
+            position: absolute;
+            font-size: 20px;
+            color: #ff1744;
+            animation: float 3s ease-in-out infinite;
+            opacity: 0.8;
+        }
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+    </style>
+</head>
+<body>
+    <h1>Vai tomar no cu 💖</h1>
+
+    <script>
+        // Cria corações flutuantes
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerText = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.top = Math.random() * 100 + 'vh';
+            heart.style.animationDelay = Math.random() * 5 + 's';
+            document.body.appendChild(heart);
+
+            // Remove corações antigos para não sobrecarregar
+            setTimeout(() => {
+                heart.remove();
+            }, 8000);
+        }
+
+        // Adiciona corações periodicamente
+        setInterval(createHeart, 300);
+    </script>
+</body>
+</html>
+"""
+
+# Porta e diretório temporário
+PORT = 8000
+FILENAME = "eu_te_amo.html"
+
+# Salva o HTML em um arquivo temporário
+with open(FILENAME, "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+# Configura o servidor HTTP
+class MyHandler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/' or self.path == '/eu_te_amo.html':
+            self.send_response(200)
+            self.send_header("Content-type", "text/html; charset=utf-8")
+            self.end_headers()
+            with open(FILENAME, "r", encoding="utf-8") as f:
+                self.wfile.write(f.read().encode("utf-8"))
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+# Função para iniciar o servidor
+def start_server():
+    with socketserver.TCPServer(("", PORT), MyHandler) as httpd:
+        print(f"Servidor rodando em http://localhost:{PORT}")
+        httpd.serve_forever()
+
+# Inicia o servidor em uma thread separada
+server_thread = threading.Thread(target=start_server)
+server_thread.daemon = True
+server_thread.start()
+
+# Espera o servidor iniciar
+time.sleep(1)
+
+# Abre a página no navegador
+webbrowser.open(f"http://localhost:{PORT}")
+
+# Mantém o script rodando
+try:
+    while True:
+        time.sleep(1)
+except KeyboardInterrupt:
+    print("\nServidor encerrado.")
+    os.remove(FILENAME)  # Remove o arquivo temporário
